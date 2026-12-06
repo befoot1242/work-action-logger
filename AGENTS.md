@@ -1,58 +1,58 @@
-# AGENTS.md — Work Action Logger 引き継ぎメモ
+# AGENTS.md
 
-このファイルは、このリポジトリで作業するコーディングエージェント（Claude Code / GitHub Copilot など）向けの前提情報です。
-ユーザー向けの説明は README.md にあります。
+このリポジトリで作業するコーディングエージェント（Claude Code / GitHub Copilot など）向けの前提情報です。
+ここには更新ルールとフォルダ構成だけを書きます。設計・使い方・ログの読み方は docs/ の各ファイルを読んでください。
 
-## 目的（全体像）
-日々のブラウザ定型作業をAIで自動化する取り組みの第1段階。
-①操作を記録（★このリポジトリ） → ②ログをAI（Claude）に渡して定型作業と毎回変わる値を抽出
-→ ③Playwrightスクリプト、またはそれを包んだ Agent Skill（SKILL.md + scripts/）を作る → ④手動またはスケジュールで実行。
-記録したログを、後でPlaywrightのロケータに変換しやすい形で残すことを重視している。
+## このリポジトリでやること
 
-## 現状（v0.1.0, 2026-12-06）
-- Chrome / Edge 用の MV3 拡張機能。ビルド工程なしのプレーンJS（ES Modules）。「パッケージ化されていない拡張機能を読み込む」で読み込む。
-- ヘッドレスChromiumでの動作確認済み：クリック、入力、送信、SPA遷移、マスク処理、書き出し。
+- ブラウザ操作を記録する Chrome / Edge 拡張機能「Work Action Logger」の開発
+- その拡張機能で書き出したログ（`logs/`）の解析と、そこから作る自動化（Playwright スクリプト、Agent Skill）
 
-## 構成
-- src/content.js：ページ内の操作を記録（capture フェーズでリッスン）。ES Module ではないので、src/lib/settings.js の一部（URLフィルタ、shape、redactUrl）を複製して内蔵している。**settings.js を変えたら content.js も合わせて変えること。**
-- src/background.js（service worker, module）：保存、webNavigation（遷移・SPA遷移）、タブ、ウィンドウフォーカス（ブラウザ外への移動）、ダウンロード、記録ON/OFF、マーカー、alarms による保持期間を過ぎたログの削除。
-- src/lib/db.js：IndexedDB（DB名 `work-action-logger`、store `events`、index `ts`）。popup / options も同じオリジンから直接読む。
-- src/lib/format.js：toJsonl / toText（AI用の圧縮テキスト）。chrome API を使わないこと（tools/summarize.js から Node でも使うため）。
-- src/lib/export.js：書き出し。src/lib/outdir.js で選んだフォルダ（File System Access API、ハンドルは IndexedDB `work-action-logger-fs` に保存）に書き込みが許可されていればそこへ、なければ chrome.downloads で `ダウンロード/work-action-log/` へ。
-- logs/：書き出し先として選ぶ想定のフォルダ。中身は .gitignore で除外（ログはコミットしない）。
-- src/popup.*：ON/OFF、作業マーカー（task_start / task_end / note）、サイト単位の許可・除外、今日の分の書き出し。
-- src/options.*：記録モード、許可・除外リスト、保持期間、書き出し先フォルダの選択、期間を指定した書き出し、全削除（誤操作防止で2回押し）。
-- tools/summarize.js：JSONL → AI用テキスト（Node 18以上。ルートの package.json は type: module）。
+## 更新ルール
 
-## 守るべき設計方針（変更しないこと）
-- **外部送信なし。** ネットワーク送信のコードを追加しない。
-- キー入力を1文字ずつ記録しない。入力は change / focusout 時の確定値だけを記録する。
-- パスワード、cc-*、one-time-code、パスワード等の名前やラベルを持つ欄（isSensitive）の値、クリップボードの中身、URLの token / session / code / key などを含むパラメータは、初期設定では記録しない（REDACTED）。
-- 設定 `recordSecrets`（初期値 false、オプション画面の「資格情報も記録する」）が true のときだけ、上記をそのまま記録する。isSensitive の値は valueMode に関係なく生の値、クリップボードは `text` に最大1000文字。初期値は false のまま変えないこと。
-- 入力値の記録モード（valueMode）は none / shape（初期値）/ raw の3つ。shape は 数字→9、英小文字→a、英大文字→A、非ASCII文字→あ に置き換える。
-- 表のセル内のリンク・テキストは業務データとみなしてマスクする。ただしボタン、または他の行にも同じ文言がある要素はUI文言とみなしてマスクしない。
-- ページのスクリプトを壊さないよう、イベントハンドラは必ず try/catch で囲む。
-- 拡張機能自身が実行したダウンロード（書き出し）は記録しない（byExtensionId で判定）。
-
-## イベントスキーマ（JSONL 1行 = 1イベント）
-共通：`type, ts, session, tabId, windowId, url, title, inFrame?, frameId?, id`
-- target：`{tag, role, name, nameMasked?, id?, nameAttr?, type?, testId?, placeholder?, href?, label?, sensitive?, css, locator, context?{dialog, fieldset, row, rowIndex}}`
-- type：navigate（transition, qualifiers）、spa_navigate、page_view（navType, h1）、click（mod）、input（value, length, sensitive）、select、toggle（checked）、file_select（fileCount, extensions）、submit、key、shortcut（combo）、clipboard（action, selectionLength, text?）、tab_activate / tab_open / tab_close、browser_blur / browser_focus、download_start / download_complete、marker（markType, label）、recording_start / recording_stop
-- locator は Playwright のロケータ候補。優先順は testId > role+name > label > placeholder > text > css。
-
-## 作業ルール
 - コードやドキュメントを変更したら、作業の区切りごとにコミットして origin（GitHub）へ push する。
-- コミットメッセージには変更内容を簡潔に書く。秘密情報（.env、認証情報、書き出したログ）はコミットしない。
+- コミットメッセージには変更内容を簡潔に書く。
+- 秘密情報（.env、認証情報）と書き出したログ（`logs/` の中身）はコミットしない。
+- 設計上の決まりは [docs/design.md](docs/design.md) の「守るべき設計方針」に従う。方針を変えるときは、ユーザーに確認したうえで design.md も更新する。
+- 内容を変えたら、対応するドキュメントも合わせて更新する。
+  - 実装・設計・イベントスキーマ → docs/design.md
+  - 操作手順・設定項目 → docs/usage.md
+  - ログの形式（AI用テキストの行、JSONL の項目、マスク表記） → docs/log-format.md
+- ドキュメントの役割を混ぜない。AGENTS.md には更新ルールとフォルダ構成だけを書く。
 
-## テスト方法
-専用のテストスイートはまだない。手動で確認する場合は次の手順：
-- Playwright の `chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, args: ['--disable-extensions-except=<path>', '--load-extension=<path>'] })` で拡張を読み込み、`serviceWorkers()[0].url()` から拡張機能IDを取得する。
-- `chrome-extension://<id>/src/popup.html` を開いて #toggle をクリックすると記録が始まる。テストページを操作したあと、popup 上で `import('./lib/db.js')` の getEvents() を呼んで記録内容を確認する。
-- file:// のページでは「ファイルのURLへのアクセスを許可する」が必要。テストページはローカルのHTTPサーバーで配信すること。
+## フォルダ構成
 
-## 今後の候補（TODO）
-- 上記の Playwright 手順を tests/ に自動テストとして整備する（npm script 化）。
-- TypeScript への移行。移行する場合はビルド工程（Vite 等）を導入する。
-- アイドル時間でセッションを区切る、連続する browser_blur / browser_focus のノイズを減らす。
-- 記録したログから定型フローを抽出するスクリプト、またはプロンプト（上記②の工程）。
-- ②③の成果物として、Playwright スクリプトを含む Agent Skill のひな形を作る。
+```
+AGENTS.md             エージェント向け：更新ルールとフォルダ構成（このファイル）
+CLAUDE.md             AGENTS.md を読み込むだけ
+README.md             概要と docs/ への案内（ユーザー向けの入口）
+docs/
+  design.md           設計：目的、実装の内訳、守るべき設計方針、イベントスキーマ、テスト方法、TODO
+  usage.md            使い方：インストール、設定、記録、書き出し、AIへの渡し方、制約
+  log-format.md       ログの読み方：AI用テキストの凡例、マスク表記、JSONL の項目、解析の手順
+manifest.json         拡張機能の定義（MV3）
+src/
+  content.js          ページ内の操作を記録（settings.js の一部を複製して内蔵）
+  background.js       service worker：保存、遷移・タブ・ダウンロードの記録、記録ON/OFF、自動削除
+  popup.*             ツールバーのポップアップ
+  options.*           設定画面（記録モード、対象サイト、書き出し先、期間指定の書き出し、全削除）
+  ui.css              popup / options 共通のスタイル
+  lib/
+    settings.js       設定、URLフィルタ、マスク処理
+    db.js             IndexedDB
+    format.js         JSONL / AI用テキストへの変換（Node からも使う）
+    export.js         書き出し
+    outdir.js         書き出し先フォルダ（File System Access API）
+icons/                拡張機能のアイコン
+tools/
+  summarize.js        JSONL → AI用テキスト（Node 18以上）
+logs/                 書き出したログの置き場所。README.md 以外は .gitignore で除外
+package.json          tools/ 用（type: module）。拡張機能の読み込みには不要
+```
+
+## ログの解析を頼まれたとき
+
+1. 先に [docs/log-format.md](docs/log-format.md) を読み、記号・マスク表記・記録されないものを把握する。
+2. 対象のログは `logs/` にある（ユーザーが別の場所を指定したらそれに従う）。`*_ai.txt` を優先して読み、詳細が必要なときだけ `*.jsonl` を見る。
+3. 解析の進め方は log-format.md の「解析の手順」に従う。
+4. 解析結果のうち業務データや資格情報を含むものは `logs/` の下に保存し、コミットしない。
