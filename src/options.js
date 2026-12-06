@@ -2,6 +2,7 @@ import { getSettings, saveSettings } from './lib/settings.js';
 import { countEvents, oldestTs, clearAll } from './lib/db.js';
 import { fmtDate } from './lib/format.js';
 import { exportRange, dayRange } from './lib/export.js';
+import { getOutDir, pickOutDir, clearOutDir, outDirPermission } from './lib/outdir.js';
 
 const $ = (id) => document.getElementById(id);
 const lines = (t) => t.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
@@ -39,9 +40,29 @@ async function doExport(fmt) {
   const from = dayRange($('from').value).from;
   const to = dayRange($('to').value).to;
   if (from > to) { flash($('expMsg'), '期間が逆です'); return; }
-  const n = await exportRange(from, to, fmt);
-  flash($('expMsg'), `${n} 件を書き出しました`);
+  const { count, dest } = await exportRange(from, to, fmt);
+  flash($('expMsg'), `${count} 件を書き出しました → ${dest}`);
 }
+
+// 書き出し先フォルダ
+async function renderOutDir() {
+  const dir = await getOutDir();
+  if (!dir) { $('outDir').textContent = 'ダウンロード/work-action-log/（初期設定）'; $('outDirReset').hidden = true; return; }
+  const perm = await outDirPermission(dir).catch(() => 'denied');
+  $('outDir').textContent = `フォルダ「${dir.name}」${perm === 'granted' ? '' : '（次の書き出し時に書き込みの許可を求めます）'}`;
+  $('outDirReset').hidden = false;
+}
+$('outDirPick').onclick = async () => {
+  try {
+    await pickOutDir();
+    flash($('outDirMsg'), 'フォルダを設定しました');
+  } catch (e) {
+    if (e?.name !== 'AbortError') flash($('outDirMsg'), 'フォルダを設定できませんでした: ' + e);
+  }
+  renderOutDir();
+};
+$('outDirReset').onclick = async () => { await clearOutDir(); flash($('outDirMsg'), 'ダウンロードフォルダに戻しました'); renderOutDir(); };
+renderOutDir();
 $('expJsonl').onclick = () => doExport('jsonl');
 $('expText').onclick = () => doExport('text');
 

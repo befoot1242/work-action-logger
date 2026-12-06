@@ -18,9 +18,10 @@
 - src/background.js（service worker, module）：保存、webNavigation（遷移・SPA遷移）、タブ、ウィンドウフォーカス（ブラウザ外への移動）、ダウンロード、記録ON/OFF、マーカー、alarms による保持期間を過ぎたログの削除。
 - src/lib/db.js：IndexedDB（DB名 `work-action-logger`、store `events`、index `ts`）。popup / options も同じオリジンから直接読む。
 - src/lib/format.js：toJsonl / toText（AI用の圧縮テキスト）。chrome API を使わないこと（tools/summarize.js から Node でも使うため）。
-- src/lib/export.js：Blob → chrome.downloads で `ダウンロード/work-action-log/` に書き出す。
+- src/lib/export.js：書き出し。src/lib/outdir.js で選んだフォルダ（File System Access API、ハンドルは IndexedDB `work-action-logger-fs` に保存）に書き込みが許可されていればそこへ、なければ chrome.downloads で `ダウンロード/work-action-log/` へ。
+- logs/：書き出し先として選ぶ想定のフォルダ。中身は .gitignore で除外（ログはコミットしない）。
 - src/popup.*：ON/OFF、作業マーカー（task_start / task_end / note）、サイト単位の許可・除外、今日の分の書き出し。
-- src/options.*：記録モード、許可・除外リスト、保持期間、期間を指定した書き出し、全削除（誤操作防止で2回押し）。
+- src/options.*：記録モード、許可・除外リスト、保持期間、書き出し先フォルダの選択、期間を指定した書き出し、全削除（誤操作防止で2回押し）。
 - tools/summarize.js：JSONL → AI用テキスト（Node 18以上。ルートの package.json は type: module）。
 
 ## 守るべき設計方針（変更しないこと）

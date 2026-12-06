@@ -52,7 +52,14 @@
       <button id="expJsonl">JSONL</button>
       <button id="expText">AI用テキスト</button>
     </div>
-    <p class="muted">JSONL＝全項目（スクリプト生成用）／AI用テキスト＝1操作1行に圧縮したもの（Claudeに渡して定型作業を抽出する用）。<br>保存先：ダウンロードフォルダ/work-action-log/</p>
+    <p class="muted">JSONL＝全項目（スクリプト生成用）／AI用テキスト＝1操作1行に圧縮したもの（Claudeに渡して定型作業を抽出する用）。</p>
+    <div class="row">書き出し先：<strong id="outDir">-</strong></div>
+    <div class="row" style="margin-top:6px">
+      <button id="outDirPick">フォルダを選ぶ</button>
+      <button id="outDirReset" hidden>ダウンロードフォルダに戻す</button>
+      <span class="toast" id="outDirMsg"></span>
+    </div>
+    <p class="muted">例：このリポジトリの <code>logs</code> フォルダを選ぶと、そこに直接保存します（同じ名前のファイルは上書き）。書き込みが許可されていないときは、ダウンロードフォルダ/work-action-log/ に保存します。</p>
     <div class="toast" id="expMsg"></div>
   </section>
 

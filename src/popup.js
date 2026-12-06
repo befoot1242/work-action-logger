@@ -63,8 +63,8 @@ $('markNote').onclick = () => mark('note');
 
 async function doExport(fmt) {
   const { from, to } = dayRange();
-  const n = await exportRange(from, to, fmt);
-  toast(`${n} 件を書き出しました（ダウンロード/work-action-log/）`);
+  const { count, dest } = await exportRange(from, to, fmt);
+  toast(`${count} 件を書き出しました → ${dest}`);
 }
 $('expJsonl').onclick = () => doExport('jsonl');
 $('expText').onclick = () => doExport('text');
