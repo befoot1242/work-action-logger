@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>Work Action Logger 設定</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    section { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+    label.opt { display: block; margin: 4px 0; }
+    textarea { width: 100%; height: 110px; font-family: ui-monospace, Consolas, monospace; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Work Action Logger 設定</h1>
+  <p class="muted">記録はこのPCのブラウザ内（IndexedDB）にだけ保存され、外部には送信されません。</p>
+
+  <section>
+    <h2>入力値の記録方法</h2>
+    <label class="opt"><input type="radio" name="valueMode" value="none"> 記録しない（どの欄に入力したかだけ）</label>
+    <label class="opt"><input type="radio" name="valueMode" value="shape"> 形だけ記録（推奨）：<code>2026-12-06</code> → <code>9999-99-99</code>、<code>山田</code> → <code>ああ</code></label>
+    <label class="opt"><input type="radio" name="valueMode" value="raw"> そのまま記録（社内規程で問題ない検証用の環境だけで使ってください）</label>
+    <p class="muted">パスワード、カード番号、ワンタイムコードなどの欄は、どの設定でも値を記録しません。URLのtoken/session系パラメータも常に伏せます。</p>
+  </section>
+
+  <section>
+    <h2>記録対象サイト</h2>
+    <label class="opt"><input type="radio" name="filterMode" value="denylist"> 除外リスト以外はすべて記録</label>
+    <label class="opt"><input type="radio" name="filterMode" value="allowlist"> 許可リストのサイトだけ記録（推奨：業務システムだけを指定）</label>
+    <div class="cols">
+      <div><strong>許可リスト</strong><textarea id="allowlist" placeholder="1行に1つ&#10;example.co.jp&#10;portal.example.com/admin&#10;localhost:5173"></textarea></div>
+      <div><strong>除外リスト</strong><textarea id="denylist" placeholder="1行に1つ&#10;mail.google.com&#10;bank.example.jp"></textarea></div>
+    </div>
+    <p class="muted"><code>example.com</code> はサブドメインも含みます。<code>host/path</code> と書くとパスの前方一致になります。</p>
+  </section>
+
+  <section>
+    <h2>保持期間</h2>
+    <div class="row"><input type="number" id="retentionDays" min="1" max="365" style="width:80px"> 日より古い記録を自動で削除</div>
+  </section>
+
+  <div class="row"><button class="primary" id="save">設定を保存</button><span class="toast" id="saved"></span></div>
+
+  <section style="margin-top:16px">
+    <h2>書き出し</h2>
+    <p class="muted" id="stats">-</p>
+    <div class="row">
+      <input type="date" id="from"> 〜 <input type="date" id="to">
+      <button id="expJsonl">JSONL</button>
+      <button id="expText">AI用テキスト</button>
+    </div>
+    <p class="muted">JSONL＝全項目（スクリプト生成用）／AI用テキスト＝1操作1行に圧縮したもの（Claudeに渡して定型作業を抽出する用）。<br>保存先：ダウンロードフォルダ/work-action-log/</p>
+    <div class="toast" id="expMsg"></div>
+  </section>
+
+  <section>
+    <h2>データ削除</h2>
+    <button class="danger" id="clear">すべての記録を削除</button>
+    <span class="muted" id="clearMsg"></span>
+  </section>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Work Action Logger",
+  "version": "0.1.0",
+  "description": "日々のブラウザ操作をローカルに記録し、AIで定型作業を抽出するためのロガー。データは外部送信しません。",
+  "permissions": ["storage", "unlimitedStorage", "tabs", "webNavigation", "downloads", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Work Action Logger",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "options_page": "src/options.html",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "commands": {
+    "toggle-recording": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "記録の開始／停止"
+    },
+    "add-marker": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "区切りマーカーを挿入"
+    }
+  }
+}

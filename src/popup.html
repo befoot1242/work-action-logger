@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+  <style>body { width: 380px; padding: 12px; }</style>
+</head>
+<body>
+  <h1>Work Action Logger</h1>
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <strong id="state">-</strong>
+    <span class="muted" id="session"></span>
+    <span style="flex:1"></span>
+    <button id="toggle">-</button>
+  </div>
+  <div class="muted" id="counts">-</div>
+
+  <h2>作業の区切り（AIが手順を切り出す手がかりになります）</h2>
+  <div class="row">
+    <input type="text" id="markLabel" placeholder="作業名（例：月次CSV出力）" style="flex:1">
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button id="markStart">▶ 作業開始</button>
+    <button id="markEnd">■ 作業終了</button>
+    <button id="markNote">メモ</button>
+  </div>
+
+  <h2>このサイト</h2>
+  <div class="row"><span id="site" class="muted" style="flex:1">-</span><button id="siteBtn">-</button></div>
+
+  <h2>直近の記録</h2>
+  <div class="log" id="recent">-</div>
+
+  <h2>書き出し（今日の分）</h2>
+  <div class="row">
+    <button id="expJsonl">JSONL</button>
+    <button id="expText">AI用テキスト</button>
+    <span style="flex:1"></span>
+    <a href="#" id="openOptions">設定・期間指定 →</a>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
