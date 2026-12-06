@@ -30,14 +30,14 @@ export function eventLine(e) {
     case 'spa_navigate': return `NAV(SPA) ${e.url}`;
     case 'page_view': return `PAGE 「${e.title || ''}」${e.h1 ? ` h1「${e.h1}」` : ''}${e.navType && e.navType !== 'navigate' ? ` (${e.navType})` : ''}`;
     case 'click': return `CLICK ${t}${e.mod ? ` [${e.mod}]` : ''}`;
-    case 'input': return `INPUT ${t} = ${e.sensitive ? '[REDACTED]' : val(e.value)}${e.length != null ? ` (len ${e.length})` : ''}`;
+    case 'input': return `INPUT ${t} = ${e.sensitive && e.value === undefined ? '[REDACTED]' : val(e.value)}${e.length != null ? ` (len ${e.length})` : ''}`;
     case 'select': return `SELECT ${t} = ${val(e.value)}`;
     case 'toggle': return `${e.checked ? 'CHECK' : 'UNCHECK'} ${t}`;
     case 'file_select': return `FILE ${t} (${e.fileCount}件: ${(e.extensions || []).join(',')})`;
     case 'submit': return `SUBMIT ${t}`;
     case 'key': return `KEY ${e.mod ? e.mod + '+' : ''}${e.key}${t ? ` on ${t}` : ''}`;
     case 'shortcut': return `SHORTCUT ${e.combo}`;
-    case 'clipboard': return `${String(e.action).toUpperCase()}${t ? ` on ${t}` : ''}${e.selectionLength ? ` (${e.selectionLength}文字)` : ''}`;
+    case 'clipboard': return `${String(e.action).toUpperCase()}${t ? ` on ${t}` : ''}${e.selectionLength ? ` (${e.selectionLength}文字)` : ''}${e.text !== undefined ? ` = ${JSON.stringify(e.text)}` : ''}`;
     case 'tab_activate': return `TAB切替 → ${e.url}${e.title ? ` 「${e.title}」` : ''}`;
     case 'tab_open': return `TAB作成${e.openerTabId != null ? ` (from t${e.openerTabId})` : ''}`;
     case 'tab_close': return 'TABを閉じる';

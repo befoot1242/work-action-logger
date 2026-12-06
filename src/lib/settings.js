@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   denylist: [],
   valueMode: 'shape', // 'none' = 値を記録しない / 'shape' = 形だけ（9=数字, a/A=英字, あ=全角） / 'raw' = そのまま
   retentionDays: 14,
+  recordSecrets: false, // true = パスワード欄の値・URLのtoken等・クリップボードの中身もそのまま記録する
 });
 
 export async function getSettings() {
@@ -63,7 +64,7 @@ export function maskValue(v, mode) {
 const SENSITIVE_PARAM = /(token|code|session|sid|key|secret|sig|auth|pass|pwd|otp|ticket|nonce|state|saml|jwt|credential)/i;
 
 /** URLから認証情報系パラメータを除去し、クエリ値・ID的なパスを記録モードに応じてマスクする */
-export function redactUrl(raw, mode) {
+export function redactUrl(raw, mode, recordSecrets = false) {
   let u;
   try { u = new URL(raw); } catch { return raw; }
   if (!/^https?:$/.test(u.protocol)) return `${u.protocol}${u.pathname ? '//' + u.pathname : ''}`;
@@ -74,9 +75,9 @@ export function redactUrl(raw, mode) {
   }
   const params = [...u.searchParams.entries()];
   const q = params.length
-    ? '?' + params.map(([k, v]) => `${k}=${SENSITIVE_PARAM.test(k) ? 'REDACTED' : mode === 'raw' ? v : mode === 'none' ? '*' : shape(v)}`).join('&')
+    ? '?' + params.map(([k, v]) => `${k}=${SENSITIVE_PARAM.test(k) ? (recordSecrets ? v : 'REDACTED') : mode === 'raw' ? v : mode === 'none' ? '*' : shape(v)}`).join('&')
     : '';
   let hash = u.hash;
-  if (hash && /(token|code|state|session|key)=/i.test(hash)) hash = '#REDACTED';
+  if (!recordSecrets && hash && /(token|code|state|session|key)=/i.test(hash)) hash = '#REDACTED';
   return `${u.protocol}//${u.host}${path}${q}${hash}`;
 }

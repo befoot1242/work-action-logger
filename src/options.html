@@ -21,7 +21,9 @@
     <label class="opt"><input type="radio" name="valueMode" value="none"> 記録しない（どの欄に入力したかだけ）</label>
     <label class="opt"><input type="radio" name="valueMode" value="shape"> 形だけ記録（推奨）：<code>2026-12-06</code> → <code>9999-99-99</code>、<code>山田</code> → <code>ああ</code></label>
     <label class="opt"><input type="radio" name="valueMode" value="raw"> そのまま記録（社内規程で問題ない検証用の環境だけで使ってください）</label>
-    <p class="muted">パスワード、カード番号、ワンタイムコードなどの欄は、どの設定でも値を記録しません。URLのtoken/session系パラメータも常に伏せます。</p>
+    <p class="muted">パスワード、カード番号、ワンタイムコードなどの欄の値と、URLのtoken/session系パラメータは、下の「資格情報も記録する」がOFFのときは伏せます。</p>
+    <label class="opt"><input type="checkbox" id="recordSecrets"> 資格情報も記録する：パスワード等の欄の値、URLのtoken/session系パラメータ、クリップボードの中身をそのまま記録</label>
+    <p class="muted">ONにすると、書き出したログ（AI用テキストを含む）にパスワード等が平文で入ります。ログの保管やAIへの受け渡しに注意してください。</p>
   </section>
 
   <section>

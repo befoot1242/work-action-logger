@@ -1,8 +1,8 @@
 // Work Action Logger - content script
 // ページ内の操作（クリック・入力確定・送信・一部キー・クリップボード操作）を記録して service worker へ送る。
 // ・キー入力を1文字ずつ記録することはしない（入力は change / blur 時の確定値のみ）
-// ・パスワード等の機微な欄の値は常に [REDACTED]
-// ・クリップボードの中身は記録しない（操作があったことだけ）
+// ・パスワード等の機微な欄の値は [REDACTED]（recordSecrets=true のときはそのまま記録）
+// ・クリップボードは操作があったことだけ記録（recordSecrets=true のときは中身も記録）
 // ※ ES Module を import できないため、src/lib/settings.js の一部を複製している。
 (() => {
   'use strict';
@@ -10,7 +10,7 @@
   window.__workActionLoggerLoaded = true;
 
   const IS_TOP = window === window.top;
-  const DEFAULTS = { recording: false, filterMode: 'denylist', allowlist: [], denylist: [], valueMode: 'shape' };
+  const DEFAULTS = { recording: false, filterMode: 'denylist', allowlist: [], denylist: [], valueMode: 'shape', recordSecrets: false };
   let settings = null;
 
   const ready = chrome.storage.local.get('settings')
@@ -61,10 +61,10 @@
     if (mode !== 'raw') path = path.split('/').map((seg) => (/\d{3,}|^[0-9a-f-]{16,}$/i.test(seg) ? shape(seg) : seg)).join('/');
     const params = [...u.searchParams.entries()];
     const q = params.length
-      ? '?' + params.map(([k, v]) => `${k}=${SENSITIVE_PARAM.test(k) ? 'REDACTED' : mode === 'raw' ? v : mode === 'none' ? '*' : shape(v)}`).join('&')
+      ? '?' + params.map(([k, v]) => `${k}=${SENSITIVE_PARAM.test(k) ? (settings.recordSecrets ? v : 'REDACTED') : mode === 'raw' ? v : mode === 'none' ? '*' : shape(v)}`).join('&')
       : '';
     let hash = u.hash;
-    if (hash && /(token|code|state|session|key)=/i.test(hash)) hash = '#REDACTED';
+    if (!settings.recordSecrets && hash && /(token|code|state|session|key)=/i.test(hash)) hash = '#REDACTED';
     return `${u.protocol}//${u.host}${path}${q}${hash}`;
   }
   // ---------------------------------------------------------
@@ -196,6 +196,8 @@
     if (nameOk) return `getByText(${q(d.name)})`;
     return `locator(${q(d.css)})`;
   }
+  // 機微な欄の値：recordSecrets のときはそのまま、そうでなければ記録しない
+  function secretValue(v) { return settings.recordSecrets ? String(v ?? '').slice(0, 200) : undefined; }
   function maskData(text) {
     if (settings.valueMode === 'raw') return text;
     if (settings.valueMode === 'none') return undefined;
@@ -311,7 +313,7 @@
         emit('select', { target, value: settings.valueMode === 'none' ? undefined : v });
       } else if (tag === 'INPUT' || tag === 'TEXTAREA') {
         const sensitive = target.sensitive;
-        emit('input', { target, sensitive: sensitive || undefined, value: sensitive ? undefined : maskValue(el.value), length: sensitive ? undefined : String(el.value).length });
+        emit('input', { target, sensitive: sensitive || undefined, value: sensitive ? secretValue(el.value) : maskValue(el.value), length: sensitive && !settings.recordSecrets ? undefined : String(el.value).length });
       }
     } catch { /* noop */ }
   }, true);
@@ -330,7 +332,7 @@
       editStart.delete(el);
       if (before === el.innerText || !active()) return;
       const target = describe(el);
-      emit('input', { target, sensitive: target.sensitive || undefined, value: target.sensitive ? undefined : maskValue(el.innerText), length: el.innerText.length });
+      emit('input', { target, sensitive: target.sensitive || undefined, value: target.sensitive ? secretValue(el.innerText) : maskValue(el.innerText), length: el.innerText.length });
     } catch { /* noop */ }
   }, true);
 
@@ -362,8 +364,19 @@
         if (!e.isTrusted || !active()) return;
         let el = e.composedPath()[0];
         if (action !== 'paste' && (!(el instanceof Element) || el === document.body)) el = document.getSelection()?.anchorNode?.parentElement || el;
-        const sel = action === 'paste' ? undefined : String(document.getSelection() || '').length || undefined;
-        emit('clipboard', { action, target: el instanceof Element && el !== document.body ? describe(el) : undefined, selectionLength: sel });
+        const selText = action === 'paste' ? '' : String(document.getSelection() || '');
+        const sel = selText.length || undefined;
+        let text;
+        if (settings.recordSecrets) {
+          // input/textarea 内の選択は getSelection() に出ないので selectionStart/End から取る
+          let copied = selText;
+          if (!copied && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+            try { copied = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0); } catch { /* type=email 等 */ }
+          }
+          text = (action === 'paste' ? e.clipboardData?.getData('text/plain') : copied) || undefined;
+          if (text) text = text.slice(0, 1000);
+        }
+        emit('clipboard', { action, target: el instanceof Element && el !== document.body ? describe(el) : undefined, selectionLength: sel ?? (text ? text.length : undefined), text });
       } catch { /* noop */ }
     }, true);
   }

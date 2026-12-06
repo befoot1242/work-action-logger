@@ -14,6 +14,7 @@ async function load() {
   $('allowlist').value = s.allowlist.join('\n');
   $('denylist').value = s.denylist.join('\n');
   $('retentionDays').value = s.retentionDays;
+  $('recordSecrets').checked = !!s.recordSecrets;
   const [n, oldest] = await Promise.all([countEvents(), oldestTs()]);
   $('stats').textContent = n ? `保存中：${n} 件（${fmtDate(oldest)} 〜）` : '保存中の記録はありません';
   const today = fmtDate(Date.now());
@@ -28,6 +29,7 @@ $('save').onclick = async () => {
     allowlist: lines($('allowlist').value),
     denylist: lines($('denylist').value),
     retentionDays: Math.min(365, Math.max(1, Number($('retentionDays').value) || 14)),
+    recordSecrets: $('recordSecrets').checked,
   });
   if (s.filterMode === 'allowlist' && !s.allowlist.length) flash($('saved'), '保存しました（許可リストが空なので何も記録されません）');
   else flash($('saved'), '保存しました');

@@ -72,14 +72,14 @@ chrome.webNavigation.onCommitted.addListener(async (d) => {
   if (d.frameId !== 0 || !isWeb(d.url)) return;
   const s = await getSettings();
   if (!s.recording || !urlAllowed(d.url, s)) return;
-  await store(s, { type: 'navigate', tabId: d.tabId, url: redactUrl(d.url, s.valueMode), transition: d.transitionType, qualifiers: d.transitionQualifiers?.length ? d.transitionQualifiers : undefined });
+  await store(s, { type: 'navigate', tabId: d.tabId, url: redactUrl(d.url, s.valueMode, s.recordSecrets), transition: d.transitionType, qualifiers: d.transitionQualifiers?.length ? d.transitionQualifiers : undefined });
 });
 
 chrome.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
   if (d.frameId !== 0 || !isWeb(d.url)) return;
   const s = await getSettings();
   if (!s.recording || !urlAllowed(d.url, s)) return;
-  await store(s, { type: 'spa_navigate', tabId: d.tabId, url: redactUrl(d.url, s.valueMode) });
+  await store(s, { type: 'spa_navigate', tabId: d.tabId, url: redactUrl(d.url, s.valueMode, s.recordSecrets) });
 });
 
 // ---------- タブ・ウィンドウ ----------
@@ -89,7 +89,7 @@ chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
   let tab;
   try { tab = await chrome.tabs.get(tabId); } catch { return; }
   const ok = urlAllowed(tab.url, s);
-  await store(s, { type: 'tab_activate', tabId, windowId, url: ok ? redactUrl(tab.url, s.valueMode) : '[対象外]', title: ok ? (tab.title || '').slice(0, 120) : undefined });
+  await store(s, { type: 'tab_activate', tabId, windowId, url: ok ? redactUrl(tab.url, s.valueMode, s.recordSecrets) : '[対象外]', title: ok ? (tab.title || '').slice(0, 120) : undefined });
 });
 
 chrome.tabs.onCreated.addListener(async (tab) => {
@@ -121,7 +121,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
   if (!s.recording) return;
   const src = item.finalUrl || item.url;
   if (isWeb(src) && !urlAllowed(src, s)) return;
-  await store(s, { type: 'download_start', downloadId: item.id, url: isWeb(src) ? redactUrl(src, s.valueMode) : src.split(':')[0] + ':', mime: item.mime || undefined });
+  await store(s, { type: 'download_start', downloadId: item.id, url: isWeb(src) ? redactUrl(src, s.valueMode, s.recordSecrets) : src.split(':')[0] + ':', mime: item.mime || undefined });
 });
 
 chrome.downloads.onChanged.addListener(async (delta) => {
